@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=LXR
+Comment=Play and create 3D worlds
+Exec=lxr
+Icon=lxr
+Type=Application
+Categories=Game;Graphics;
+Terminal=false
+StartupNotify=true

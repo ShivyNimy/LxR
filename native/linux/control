@@ -1,0 +1,11 @@
+Package: lxr
+Version: 2.0.0
+Architecture: amd64
+Section: games
+Priority: optional
+Maintainer: LXR contributors
+Depends: libc6 (>= 2.28), libstdc++6, libgcc-s1, xdg-utils
+Recommends: chromium | google-chrome-stable | firefox | firefox-esr
+Description: LXR 3D games and integrated world editor
+ Includes the local multiplayer server, engine and Studio. The display uses a
+ WebGL 2 browser installed on this computer.

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -f "$root/app/node" ]; then
+  exec "$root/app/node" "$root/app/launch.cjs" "$@"
+fi
+# Standalone entry point when the outer SquashFS was mounted by another tool.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/lxr-XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+export TMPDIR=${TMPDIR:-/tmp}
+tar -xJf "$root/payload.tar.xz" -C "$tmp"
+"$tmp/AppRun" "$@"
