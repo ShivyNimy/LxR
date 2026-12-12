@@ -172,6 +172,7 @@ export function viewport(host: HTMLElement, fov: number) {
     camera.updateProjectionMatrix();
   };
   const observer = new ResizeObserver(size);
+  const times: number[] = [];
   observer.observe(host);
   size();
   return {
@@ -179,6 +180,19 @@ export function viewport(host: HTMLElement, fov: number) {
     camera,
     render,
     draw() {
+      // Keep the frame time honest. A world that is too heavy for the device
+      // drops its shadow pass and then its resolution, because a pretty frame
+      // that arrives every fifth of a second makes every input feel broken. The
+      // thresholds are deliberately gentle: a normal machine never trips them.
+      const now = performance.now();
+      if (times.length === 2 && now - times[0] > 4000) {
+        const slow = (now - times[1]) / (times.length - 1);
+        if (slow > 55 && scene.userData.shadows) scene.userData.shadows = false;
+        else if (slow > 90) render.setPixelRatio(Math.max(0.5, render.getPixelRatio() * 0.8));
+        times.length = 0;
+      }
+      times.push(now);
+      if (times.length > 2) times.shift();
       render.shadowMap.enabled = !!scene.userData.shadows;
       if (scene.userData.film) (post ??= film()).draw(render, scene, camera);
       else render.render(scene, camera);

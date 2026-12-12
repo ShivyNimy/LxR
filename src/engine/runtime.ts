@@ -26,7 +26,7 @@ class Character {
     person: Person,
     items: Item[],
     public car: boolean,
-    me: boolean,
+    private me: boolean,
   ) {
     if (car) {
       this.model = carModel(me ? '#16c8ed' : '#ff5275');
@@ -55,9 +55,19 @@ class Character {
   update(p: PlayerState, dt: number, t: number, pets: boolean) {
     const m = this.model;
     const delta = 1 - Math.exp(-dt * 22);
-    if (m.position.distanceTo(dot.set(p.x, p.y, p.z)) > 6) m.position.set(p.x, p.y, p.z);
-    m.position.lerp(dot.set(p.x, p.y, p.z), delta);
-    m.rotation.y += diff(p.yaw + (this.car ? 0 : Math.PI), m.rotation.y) * delta;
+    // The server owns the position, and smoothing it is what makes movement feel
+    // delayed: on a slow device a capped frame step makes every lerp lag behind
+    // the player's own input by seconds. Anyone else can be eased between
+    // snapshots, but the local character is drawn exactly where the server says
+    // it is, so pressing a key moves the view on the next rendered frame.
+    if (this.me) {
+      m.position.set(p.x, p.y, p.z);
+      m.rotation.y = p.yaw + (this.car ? 0 : Math.PI);
+    } else {
+      if (m.position.distanceTo(dot.set(p.x, p.y, p.z)) > 6) m.position.set(p.x, p.y, p.z);
+      m.position.lerp(dot.set(p.x, p.y, p.z), delta);
+      m.rotation.y += diff(p.yaw + (this.car ? 0 : Math.PI), m.rotation.y) * delta;
+    }
     this.shadow.position.set(m.position.x, p.y + 0.018, m.position.z);
     this.shadow.visible = p.grounded;
     this.rig?.pose(t, p.motion, dt, p.pose);
@@ -132,6 +142,22 @@ export class Runtime {
     if (world.mode === 'soccer') this.pitch = 0.58;
     this.view = viewport(host, 59);
     const { scene, camera, render } = this.view;
+    // A software rasteriser has no GPU to lean on, so the frame budget has to be
+    // decided before the world is built rather than adjusted afterwards.
+    const lowGraphics = render.getContext().getExtension('WEBGL_debug_renderer_info');
+    const software =
+      !!lowGraphics &&
+      /SwiftShader|llvmpipe/.test(render.getContext().getParameter(lowGraphics.UNMASKED_RENDERER_WEBGL));
+    if (software) {
+      // Keep the canvas matching its layout size: a fixed ratio used to render
+      // 790 pixels wide and stretch the result, which looked blurry on any
+      // screen bigger than that.
+      const scale = Math.sqrt(420_000 / Math.max(1, host.clientWidth * host.clientHeight));
+      render.setPixelRatio(Math.max(0.4, Math.min(1, scale)));
+      // Shadow mapping is the most expensive pass and, on a CPU rasteriser, the
+      // difference between playable and unusable. Start without it.
+      world.lighting = { ...world.lighting, shadows: false } as World['lighting'];
+    }
     const animate = playableWorld(scene, world);
     const flash = shape(scene, 'gem', '#00ffff', 0, 0, 0, 0.15, 0.15, 0.15);
     flash.material.emissive.set('#83ffff');
@@ -151,11 +177,6 @@ export class Runtime {
         ),
       );
     this.controls(render.domElement);
-    const lowGraphics = render.getContext().getExtension('WEBGL_debug_renderer_info');
-    const software =
-      lowGraphics &&
-      /SwiftShader|llvmpipe/.test(render.getContext().getParameter(lowGraphics.UNMASKED_RENDERER_WEBGL));
-    if (software) render.setPixelRatio(Math.min(1, 790 / Math.max(host.clientWidth, host.clientHeight)));
     let last = performance.now();
     render.setAnimationLoop((now) => {
       const dt = Math.min(0.16, (now - last) / 1000);
@@ -218,6 +239,10 @@ export class Runtime {
     if (p.vehicle && !this.dragging) this.yaw += diff(p.yaw, this.yaw) * (1 - Math.exp(-dt * 7));
     const pos = body.model.position;
     const h = pos.y + (p.vehicle ? 1.32 : 1.5);
+    // Horizontal tracking is direct: the camera must be where the player is on
+    // this frame, not easing towards it, or a slow frame rate turns into a
+    // visible delay between pressing a key and the world moving. Only height is
+    // eased, to take the jolt out of stairs and jumps.
     this.target.set(
       pos.x,
       this.updated ? THREE.MathUtils.lerp(this.target.y, h, 1 - Math.exp(-dt * 9)) : h,
