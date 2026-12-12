@@ -1,6 +1,6 @@
 import { defaultPreferences } from '../../shared/preferences';
 import { unpackPackage, type PackageData } from '../../shared/package';
-import { api, errorText } from '../client';
+import { api, errorText, sessionHeaders } from '../client';
 import { defaultAvatar, emotes } from '../../shared/types';
 import { stock } from '../../shared/catalog';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
@@ -699,6 +699,7 @@ export default function Play() {
             stage('Downloading package');
             const response = await fetch('/api/games/' + encodeURIComponent(id) + '/package', {
               signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+              headers: sessionHeaders(),
             });
             const data = (await response.json()) as PackageData & { error?: string };
             if (!response.ok) throw Error(data.error ?? 'Experience unavailable.');

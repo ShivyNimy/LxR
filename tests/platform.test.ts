@@ -600,3 +600,53 @@ test('asset scanning, ownership, wallet totals, rating constraints and reward id
   assert.equal((await seller.state()).balance.credits, 1000);
   assert.deepEqual(await buyer.req('/assets?owned=1'), []);
 });
+
+// A preview proxy can strip Set-Cookie, and a browser can refuse to return a
+// SameSite cookie from an embedded frame. The page then looks signed in — /state
+// answers and the socket connects on its ticket — while the game package 401s.
+// A session must survive that, or the player cannot join a single game.
+test('a browser that cannot keep the cookie can still load a game package', async (t) => {
+  const { base } = await setup(t);
+  const first = await fetch(base + '/api/state', { headers: { origin: base } });
+  assert.equal(first.status, 200);
+  const token = first.headers.get('x-lxr-session');
+  assert.ok(token, 'the session must be handed back in a response header');
+  const me = (await first.json()) as { me: { id: number } };
+  // No cookie at all from here on: only the header token proves the session.
+  const pack = await fetch(base + '/api/games/aura/package', {
+    headers: { origin: base, 'x-lxr-session': token },
+  });
+  assert.equal(pack.status, 200);
+  // And the token keeps the same identity instead of minting a new guest.
+  const state = await fetch(base + '/api/state', { headers: { origin: base, 'x-lxr-session': token } });
+  assert.equal(((await state.json()) as { me: { id: number } }).me.id, me.me.id);
+});
+
+// Reading a game package is what the page does after the socket has already let
+// the player into the room; it must never be the one request that is refused.
+test('a game package is readable before any session exists', async (t) => {
+  const { base } = await setup(t);
+  const pack = await fetch(base + '/api/games/aura/package', { headers: { origin: base } });
+  assert.equal(pack.status, 200);
+});
+
+// Every world is built on a small footprint, and players cross it in seconds.
+// Ground is scaled up, but course geometry must keep the distances it was tuned
+// at, or levels stop being completable.
+test('worlds open up their ground without moving the course', async () => {
+  const { worldFactories, makeTemplate } = await import('../shared/worlds');
+  // Worlds that have a field to stand on: it is now several times larger.
+  for (const name of ['aura', 'drift', 'palm'] as const) {
+    const world = worldFactories[name]();
+    const ground = world.objects.filter((o) => o.kind === 'terrain' && o.w >= 90);
+    assert.ok(ground.length > 0, `${name} should have a wide main ground`);
+  }
+  // A parkour course is all ledges, so it keeps its exact jump distances and
+  // does not get quietly rescaled into something unplayable.
+  const sky = worldFactories.sky();
+  const ledges = sky.objects.filter((o) => o.kind === 'terrain');
+  assert.ok(ledges.length > 0);
+  for (const ledge of ledges) assert.ok(ledge.w < 20, 'parkour ledges keep their tuned size');
+  // Templates go through the same builder as the games.
+  assert.ok(makeTemplate('Coin Hunt').objects.some((o) => o.kind === 'terrain' && o.w >= 90));
+});

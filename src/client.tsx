@@ -9,12 +9,28 @@ import { Modal } from './components/common';
 // stricter browser, an expired cookie, a server restarted onto a fresh database.
 // Recovering centrally means one retry instead of an error on every panel.
 let repairing: Promise<void> | undefined;
+// The server hands the session back in a response header. Keep it in memory and
+// replay it on every request: when a proxy strips Set-Cookie or the browser will
+// not send the cookie, this is what still identifies the player, and without it
+// a join authenticates the socket but 401s the package download.
+let token = '';
+function adopt(res: Response) {
+  const given = res.headers.get('X-LXR-Session');
+  if (given) token = given;
+}
+function headers(extra: Record<string, string> = {}) {
+  return token ? { ...extra, 'X-LXR-Session': token } : extra;
+}
+// Exposed for the few call sites that must not go through api(), like the game
+// package download, so they carry the same proof of session.
+export const sessionHeaders = headers;
 export function repairSession(force = false) {
   repairing ??= (async () => {
     // /api/state (re)issues a guest session when the cookie is missing or stale.
-    await fetch('/api/state', { cache: 'no-store' });
+    const res = await fetch('/api/state', { cache: 'no-store', headers: headers() });
+    adopt(res);
     // Ask for the socket ticket so the connection adopts the same identity.
-    await fetch('/api/socket-ticket', { cache: 'no-store' }).catch(() => {});
+    await fetch('/api/socket-ticket', { cache: 'no-store', headers: headers() }).catch(() => {});
   })()
     .catch(() => {})
     .finally(() => {
@@ -23,16 +39,18 @@ export function repairSession(force = false) {
   return force ? (repairing ?? Promise.resolve()) : repairing;
 }
 async function send(path: string, body?: unknown) {
-  return fetch(
+  const res = await fetch(
     '/api' + path,
     body === undefined
-      ? { cache: 'no-store' }
+      ? { cache: 'no-store', headers: headers() }
       : {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-LXR': '1' },
+          headers: headers({ 'Content-Type': 'application/json', 'X-LXR': '1' }),
           body: JSON.stringify(body),
         },
   );
+  adopt(res);
+  return res;
 }
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   let res = await send(path, body);
@@ -122,8 +140,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       autoConnect: false,
       transports: ['websocket'],
       auth: (done: (data: object) => void) => {
-        fetch('/api/socket-ticket')
-          .then((r) => (r.ok ? r.json() : {}))
+        fetch('/api/socket-ticket', { headers: headers() })
+          .then((r) => {
+            adopt(r);
+            return r.ok ? r.json() : {};
+          })
           .then((value: { ticket?: string }) => done({ ticket: value.ticket }))
           .catch(() => done({}));
       },

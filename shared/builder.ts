@@ -152,7 +152,7 @@ function parkourWorld(prompt: string): World {
     const a = (i / 6) * Math.PI * 2;
     b.tree(Math.cos(a) * 17, 0, Math.sin(a) * 17, 4.5, c.detail);
   }
-  return b.world;
+  return b.widen();
 }
 
 function collectWorld(prompt: string): World {
@@ -174,7 +174,7 @@ function collectWorld(prompt: string): World {
   }
   b.add('goal', 0, 1.2, 0, { color: c.accent });
   b.add('checkpoint', 0, 0.1, 8, { color: c.accent });
-  return b.world;
+  return b.widen();
 }
 
 function raceWorld(prompt: string): World {
@@ -195,7 +195,7 @@ function raceWorld(prompt: string): World {
     const a = (i / 8) * Math.PI * 2 + 0.3;
     b.box(Math.cos(a) * 33, 0.6, Math.sin(a) * 33, 6, 1.2, 6, c.detail);
   }
-  return b.world;
+  return b.widen();
 }
 
 function arenaWorld(prompt: string): World {
@@ -215,7 +215,7 @@ function arenaWorld(prompt: string): World {
     b.box(Math.cos(a) * 8, 0.5, Math.sin(a) * 8, 5, 1, 5, c.accent);
   }
   b.add('hazard', 0, 0.2, 0, { color: '#ff4d4d', w: 8, h: 0.4, d: 8 });
-  return b.world;
+  return b.widen();
 }
 
 function tycoonWorld(prompt: string): World {
@@ -233,7 +233,7 @@ function tycoonWorld(prompt: string): World {
   }
   b.add('goal', 0, 1.2, 0, { color: c.accent });
   for (let i = 0; i < 4; i++) b.coin(-14 + i * 9, 0, 16);
-  return b.world;
+  return b.widen();
 }
 
 function escapeWorld(prompt: string): World {
@@ -258,7 +258,7 @@ function escapeWorld(prompt: string): World {
   }
   b.add('goal', 0, 1.2, -20, { color: c.accent });
   b.add('hazard', 6, 0.2, 6, { color: '#ff4d4d', w: 4, h: 0.4, d: 4 });
-  return b.world;
+  return b.widen();
 }
 
 function socialWorld(prompt: string): World {
@@ -278,7 +278,7 @@ function socialWorld(prompt: string): World {
     b.tree(Math.cos(a) * 24, 0, Math.sin(a) * 24, 5, c.detail);
   }
   b.box(0, 0.6, 0, 10, 1.2, 10, c.accent);
-  return b.world;
+  return b.widen();
 }
 
 export interface Generated {

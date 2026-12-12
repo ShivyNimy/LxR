@@ -73,10 +73,37 @@ export function makePart(kind: Kind, id: string, x: number, y: number, z: number
 }
 
 // All built-in worlds use the same editable primitives and rules as Studio projects.
+// Worlds were built on a 40-90 unit footprint, which a player crosses in a few
+// seconds, so every map now gets a much larger ground to explore. The ground is
+// enlarged piece by piece around its own centre, while gameplay objects keep the
+// coordinates they were tuned at: jump gaps, coin placement and course lengths
+// are part of each level's design, and moving them apart would break levels that
+// are proven completable. More land, same course.
+const WIDE = 3.2;
 export class Builder {
   world: World;
   constructor(theme: Theme, mode: Mode, objective: string) {
     this.world = { theme, mode, sky: skies[theme], objective, floor: -8, objects: [] };
+  }
+  // Called at the end of each generator. Stretching an existing layout is far
+  // safer than rewriting every hand-placed coordinate, and it applies to worlds
+  // the AI builder produces as well.
+  widen(factor = WIDE) {
+    // Only the main ground grows. Platforms, stepping islands and parkour
+    // ledges are gameplay geometry: enlarging those would close the gaps and
+    // merge separate islands, which changes a course instead of opening it up.
+    // A slab is treated as ground when it is big enough to be a field rather
+    // than something the player jumps between.
+    const isGround = (o: { w: number; d: number }) => o.w >= 30 && o.d >= 30;
+    for (const o of this.world.objects) {
+      if (o.kind !== 'terrain' || !isGround(o)) continue;
+      // Centred where it already is, so everything standing on it keeps its
+      // exact position and the course geometry is untouched.
+      o.w *= factor;
+      o.d *= factor;
+      // Slab thickness is not gameplay: keeping it avoids changing drop heights.
+    }
+    return this.world;
   }
   add(kind: Kind, x: number, y: number, z: number, props: Partial<Part> = {}) {
     const part = { ...makePart(kind, `p${this.world.objects.length}`, x, y, z), ...props };
@@ -161,7 +188,7 @@ function sky(dragon = false) {
       b.add('hazard', x, y + 0.12, z + (i === islands.length - 1 ? 5.3 : 1.35), { d: 0.7, w: w * 0.98 });
     if (dragon && i === 6) b.add('spring', x + 1.5, y + 0.17, z);
   }
-  return b.world;
+  return b.widen();
 }
 function tower() {
   const b = new Builder('Sky', 'parkour', 'Climb the rainbow spiral to reach the portal');
@@ -179,7 +206,7 @@ function tower() {
     if (i % 2 === 0) b.box(x * 1.53, 11, z * 1.53, 0.7, 42, 0.7, rainbow[i % 9], false);
   }
   b.add('cylinder', 0, 11, 0, { w: 6, d: 6, h: 44, color: '#e4e6fd' });
-  return b.world;
+  return b.widen();
 }
 function garden(pets: boolean) {
   const b = new Builder(
@@ -235,7 +262,7 @@ function garden(pets: boolean) {
       b.box(x, 1, -18.96, 1.6, 2, 0.2, '#b27842');
     }
   }
-  return b.world;
+  return b.widen();
 }
 function pirate() {
   const b = new Builder('Islands', 'collect', 'Cross the bridges and recover all the treasure');
@@ -274,7 +301,7 @@ function pirate() {
   b.box(9, 0, -46, 7, 3, 16, '#8d4d25');
   b.box(9, 5, -46, 0.5, 10, 0.5, '#8d4d25');
   for (let i = 0; i < 7; i++) b.box(6 + i, 6, -46, 0.99, 6, 0.35, i % 2 ? '#de4f40' : '#fff5cf', false);
-  return b.world;
+  return b.widen();
 }
 function palm() {
   const b = new Builder('Islands', 'social', 'Explore Palm Bay • Press E to drive or walk');
@@ -308,7 +335,7 @@ function palm() {
       b.tree(8 * k, 0, z - 5, 8);
     }
   for (const k of [-1, 1]) b.base(38 * k, 0.05, 0, 9, 92, '#f4d594');
-  return b.world;
+  return b.widen();
 }
 function race() {
   const b = new Builder('Neon', 'race', 'Drive through the glowing gates in order');
@@ -343,7 +370,7 @@ function race() {
       }
     }
   }
-  return b.world;
+  return b.widen();
 }
 function manor() {
   const b = new Builder('Night', 'escape', 'Find six keys • Run from the shadow');
@@ -364,7 +391,7 @@ function manor() {
   }
   b.coin(0, 0, 8);
   b.coin(0, 0, -16);
-  return b.world;
+  return b.widen();
 }
 function soccer() {
   const b = new Builder('Stadium', 'soccer', 'Score 3 goals • Run up to the ball and press E');
@@ -383,7 +410,7 @@ function soccer() {
     for (let l = 0; l < 6; l++) b.box(i * (20 + l * 2), l, 0, 2, 2, 64, rainbow[l]);
   }
   b.box(0, 0.05, 0, 36, 0.05, 0.15, '#ffffff', false);
-  return b.world;
+  return b.widen();
 }
 function prism() {
   const b = new Builder('Neon', 'fps', 'Charge the 9 prisms • Look around and tap or press E to pulse');
@@ -423,7 +450,7 @@ function prism() {
     b.add('prism', x, y, z, { color: ['#12f5e4', '#ffbc19', '#ff44d3'][i % 3], name: `Prism ${i + 1}` });
     b.add('cylinder', x, 0.13, z, { solid: false, w: 1.65, d: 1.65, h: 0.26, color: '#6862d7' });
   }
-  return b.world;
+  return b.widen();
 }
 
 export const worldFactories: Record<string, () => World> = {
@@ -448,5 +475,5 @@ export function makeTemplate(template: string) {
   const b = new Builder('Meadow', 'social', 'Explore the world');
   b.base(0, 0, 0, 48, 48);
   b.spawn(0, 0, 4);
-  return b.world;
+  return b.widen();
 }

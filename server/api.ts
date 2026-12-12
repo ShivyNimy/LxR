@@ -43,10 +43,26 @@ export function api(store: Store, rooms: Rooms) {
     // fresh tab may ask for a socket ticket before /state. In both cases a guest
     // is minted, which keeps the launch working. An existing session is never
     // rotated, because that would invalidate the cookie mid-request.
+    // Reading a game package is not an account operation: it is the file the
+    // page downloads after the socket has already let the player into the room.
+    // Treating it as protected meant a browser that could not return the cookie
+    // joined the game and then 401'd on the package, which is the one failure a
+    // player cannot work around. It is a guest-readable route like /state.
     const bootstrap = ['/state', '/socket-ticket', '/downloads'];
+    const readable = req.method === 'GET' && /^\/games\/[^/]+\/package$/.test(req.path);
     const open = req.method === 'GET' && bootstrap.includes(req.path);
-    if (open) {
-      limits.check('guests:' + req.ip, 100);
+    if (readable) {
+      // A proven session keeps its identity; a new visitor gets a guest, so the
+      // package is never refused for a reason the player cannot act on.
+      if (!s) limits.check('guests:' + req.ip, 100);
+      if (!s) signIn(store, req, res, store.guest());
+      if (s?.user) req.user = s.user;
+    } else if (open) {
+      // Only minting a new guest costs budget. A visitor who already holds a
+      // session is not creating accounts, and counting them against the same
+      // allowance meant a few reloads could lock a legitimate player out with
+      // "Too many requests" — which reads as "the game will not load".
+      if (!s) limits.check('guests:' + req.ip, 100);
       // The file listing needs no account, so it never mints one.
       if (!s && req.path !== '/downloads') signIn(store, req, res, store.guest());
       if (s?.user) req.user = s.user;

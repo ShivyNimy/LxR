@@ -32,14 +32,33 @@ export function sameOrigin(req: IncomingMessage) {
   if (!origin) return true;
   try {
     const host = new URL(origin).host;
+    // A proxy in front of us rewrites the Host header, but it forwards the
+    // public name, so compare against both. The preview host is not always
+    // under .e2b.app: the browser shows the sandbox under an arena.site origin,
+    // and a hard-coded suffix there rejects a perfectly legitimate same-site
+    // request as cross-site.
+    const forwarded = String(req.headers['x-forwarded-host'] ?? '')
+      .split(',')[0]
+      .trim();
     return (
       host === req.headers.host ||
-      (host.endsWith('.e2b.app') && host === req.headers['x-forwarded-host']) ||
+      (forwarded !== '' && host === forwarded) ||
       origin === process.env.PUBLIC_ORIGIN
     );
   } catch {
     return false;
   }
+}
+// The session is normally carried by an httpOnly cookie. Some hosts never hand
+// that cookie back: a preview proxy that strips Set-Cookie, a browser that
+// refuses a SameSite=Lax cookie inside a frame, or a WebSocket upgrade that
+// drops credentials. When the cookie is unusable the browser proves the same
+// session with a plain header token it was handed at sign-in. The token is
+// random and only ever travels over the same origin, so it grants nothing the
+// cookie would not.
+function presented(req: IncomingMessage) {
+  const header = req.headers['x-lxr-session'];
+  return (typeof header === 'string' && TICKET.test(header) ? header : undefined) ?? cookieHash(req);
 }
 function cookieHash(req: IncomingMessage) {
   const raw = /(?:^|;\s*)lxr_session=([\w-]{40,64})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1];
@@ -55,8 +74,12 @@ function lookup(store: Store, hash: string) {
   );
 }
 export function session(store: Store, req: IncomingMessage) {
-  const hash = cookieHash(req);
-  return hash ? lookup(store, hash) : undefined;
+  const key = presented(req);
+  if (!key) return undefined;
+  // A cookie value is raw; a header token arrives already digested only when it
+  // came from cookieHash, so digest a raw header value here.
+  const hash = /^[0-9a-f]{64}$/.test(key) ? key : digest(key);
+  return lookup(store, hash);
 }
 // Sockets authenticate with the cookie when the browser has it, and otherwise
 // with a short-lived ticket the page fetches over HTTP. Some preview proxies and
@@ -110,11 +133,16 @@ export function signIn(store: Store, req: Request, res: Response, user: number, 
     proto === 'https' ||
     req.secure ||
     process.env.SECURE_COOKIES === 'true' ||
-    (/https/.test(String(req.headers.origin ?? '')) && String(req.headers.host ?? '').endsWith('.e2b.app'));
+    /https/.test(String(req.headers.origin ?? '')) ||
+    /https/.test(String(req.headers['x-forwarded-proto'] ?? ''));
   // Browsers disagree about cookie attributes: WebKit wants a Partitioned
   // cookie for cross-site use, while some reject Partitioned outright. Ship the
   // widely accepted form and let LXR_COOKIE_PARTITIONED opt in for a host that
   // genuinely needs iframe partitioning.
+  // Hand the same session to the page as a token it keeps in memory and sends
+  // back as a header. It costs nothing when the cookie works, and it is the only
+  // thing that keeps a game joinable when the cookie does not.
+  res.setHeader('X-LXR-Session', key);
   res.cookie('lxr_session', key, {
     httpOnly: true,
     maxAge: ttl,
