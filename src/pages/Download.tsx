@@ -184,10 +184,10 @@ export default function DownloadPage() {
           </div>
           <ul className="muted">
             <li>
-              <strong>iPhone / iPad:</strong> Safari → Share → Add to Home Screen.
+              <strong>iPhone / iPad:</strong> in Safari, tap the Share button, then Add to Home Screen.
             </li>
             <li>
-              <strong>Android:</strong> Chrome → menu → Install app, or Add to Home screen.
+              <strong>Android:</strong> in Chrome, open the menu and tap Install app, or Add to Home screen.
             </li>
             <li>Touch controls appear automatically, with joystick size and side in Settings.</li>
             <li>Accounts and creations need the server; offline practice mode is local only.</li>
