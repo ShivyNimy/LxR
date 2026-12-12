@@ -1,0 +1,535 @@
+.player-screen,
+.play-error {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #12131a;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+.play-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: 16px;
+}
+.play-error img {
+  width: min(80%, 335px);
+  aspect-ratio: 16/9;
+  border-radius: 17px;
+  object-fit: cover;
+}
+.play-error .loading {
+  min-height: 40px;
+  padding: 0;
+}
+.game-viewport,
+.game-hud,
+.game-win {
+  position: absolute;
+  inset: 0;
+}
+.name-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: #121629a8;
+  font-size: 12px;
+  font-weight: 660;
+  pointer-events: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game-hud {
+  pointer-events: none;
+  --dark: #121625cf;
+  --edge: 18px;
+  /* Keep the HUD controls clear of notches and rounded corners. */
+  padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  text-shadow: 0 1px 4px #17182531;
+}
+.hud-group,
+.hud-panel,
+.game-pad,
+.touch-actions {
+  pointer-events: auto;
+  touch-action: none;
+}
+.hud-group,
+.hud-panel,
+.scoreboard,
+.game-hint,
+.game-note,
+.hud-goal {
+  border-radius: 13px;
+  background: var(--dark);
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff1c;
+  box-shadow: 0 3px 14px #0c143321;
+}
+.hud-row {
+  align-items: start;
+  gap: 12px;
+}
+.hud-group {
+  padding: 4px;
+  gap: 4px;
+  z-index: 2;
+}
+.hud-group button {
+  height: 35px;
+  min-width: 35px;
+  justify-content: center;
+  position: relative;
+  border-radius: 8px;
+  color: #fff;
+  gap: 7px;
+  padding: 0 8px;
+  font-weight: 620;
+  font-size: 13px;
+}
+.hud-group button:hover,
+.hud-group button.active {
+  background: #ffffff26;
+}
+.hud-group .leave-game {
+  background: #ffffff19;
+  padding-inline: 11px;
+}
+.hud-group button b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  position: absolute;
+  right: 5px;
+  top: 5px;
+}
+.hud-goal {
+  position: absolute;
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 550px);
+  padding: 10px 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hud-goal strong {
+  font-size: 15px;
+  display: block;
+  line-height: 1.3;
+}
+.hud-goal span {
+  color: #e4e9ff;
+  font-size: 13px;
+}
+.hud-panel {
+  width: 306px;
+  overflow: auto;
+  max-height: calc(100dvh - 106px);
+  padding: 14px;
+  position: absolute;
+  top: calc(58px + var(--edge));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  word-break: break-word;
+  user-select: text;
+}
+.hud-panel.chat {
+  height: 260px;
+}
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+}
+.chat-messages p {
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.chat-messages b {
+  color: #9ac3ff;
+  margin-right: 6px;
+}
+.hud-panel small {
+  color: #ced4ec;
+}
+.hud-panel input {
+  font-size: 13px;
+  background: #0003;
+  padding: 9px 10px;
+}
+.hud-panel form {
+  gap: 5px;
+}
+.scoreboard {
+  position: absolute;
+  bottom: var(--edge);
+  right: var(--edge);
+  padding: 11px 16px;
+  gap: 18px;
+  font-weight: 650;
+}
+.scoreboard span {
+  gap: 6px;
+}
+.scoreboard span:first-child svg {
+  color: #ffce52;
+}
+.game-hint,
+.game-note {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 20px;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 540;
+}
+.game-note {
+  bottom: 24%;
+  background: #0e1740d9;
+  font-size: 17px;
+}
+.game-pad,
+.touch-actions {
+  display: none;
+}
+.game-win {
+  background: #0c132e75;
+  display: grid;
+  place-items: center;
+}
+.game-win > .panel {
+  padding: 30px 40px;
+  min-width: 280px;
+  border-radius: 21px;
+  background: #151a2df7;
+}
+.game-win svg {
+  margin: auto;
+  color: #fdd24c;
+}
+.controls-help > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.controls-help span {
+  margin-right: auto;
+}
+.controls-help kbd {
+  padding: 4px 10px;
+}
+@media (max-width: 950px) {
+  .hud-goal {
+    max-width: calc(100% - 40px);
+    top: 72px;
+    padding: 7px 14px;
+  }
+  .hud-goal strong {
+    display: none;
+  }
+  .game-hint {
+    left: var(--edge);
+    transform: none;
+  }
+  .hud-panel {
+    z-index: 2;
+  }
+}
+@media (pointer: coarse), (max-width: 735px) {
+  .game-hud {
+    --edge: 12px;
+  }
+  .game-hint {
+    display: none;
+  }
+  .hud-group button {
+    min-width: 28px;
+    width: auto;
+    height: 31px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .hud-group .leave-game span,
+  .hud-group .fullscreen {
+    display: none;
+  }
+  .hud-group button svg {
+    width: 17px;
+  }
+  .hud-group .leave-game {
+    padding-inline: 7px;
+  }
+  .hud-group {
+    gap: 1px;
+  }
+  .hud-goal {
+    top: 61px;
+    left: var(--edge);
+    transform: none;
+    max-width: calc(100% - 150px);
+    font-size: 12px;
+    padding: 7px 10px;
+    text-align: left;
+  }
+  .hud-goal span {
+    font-size: 11px;
+  }
+  .scoreboard {
+    bottom: auto;
+    top: 61px;
+    padding: 8px 10px;
+    font-size: 11px;
+    gap: 8px;
+  }
+  .scoreboard svg {
+    width: 13px;
+    height: 13px;
+  }
+  .scoreboard span {
+    gap: 4px;
+  }
+  .game-note {
+    bottom: 30%;
+    font-size: 14px;
+  }
+  .hud-panel {
+    background: #15182dee;
+    top: 58px;
+    max-height: calc(100dvh - 80px);
+    max-width: 93vw;
+  }
+}
+.prism-focus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #101114aa,
+    inset 0 0 0 1px #101114aa;
+  border: 2px solid white;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.prism-focus:after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 3px #000;
+}
+.play-output {
+  position: absolute;
+  left: 4%;
+  top: 18%;
+  z-index: 5;
+  background: #0d141eee;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  max-width: 88%;
+  padding: 12px;
+  color: #a6ffdb;
+  font: 12px/1.7 monospace;
+  white-space: pre-wrap;
+}
+
+/* Pointer capabilities are independent of viewport size on touch laptops. */
+@media (any-pointer: coarse), (max-width: 735px) {
+  .game-pad {
+    display: grid;
+    place-items: center;
+    width: 100px;
+    height: 100px;
+    border: 2px solid #fff8;
+    border-radius: 50%;
+    background: #161b3d66;
+    position: absolute;
+    bottom: 36px;
+    left: 25px;
+  }
+  .game-pad i {
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    background: #fff9;
+    box-shadow: 0 3px 15px #10183040;
+  }
+  .touch-actions {
+    display: flex;
+    position: absolute;
+    right: max(21px, env(safe-area-inset-right));
+    bottom: max(45px, calc(45px + env(safe-area-inset-bottom)));
+    gap: 12px;
+  }
+  .touch-actions button {
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #141939a4;
+    border: 1px solid #fff8;
+    font-size: 10px;
+    font-weight: 640;
+  }
+  .touch-actions button:active {
+    background: var(--blue);
+  }
+}
+.force-touch .game-pad {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  border: 2px solid #fff8;
+  border-radius: 50%;
+  background: #161b3d66;
+  position: absolute;
+  bottom: 36px;
+  left: 25px;
+}
+.force-touch .game-pad i {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #fff9;
+  box-shadow: 0 3px 15px #10183040;
+}
+.force-touch .touch-actions {
+  display: flex;
+  position: absolute;
+  right: max(21px, env(safe-area-inset-right));
+  bottom: max(45px, calc(45px + env(safe-area-inset-bottom)));
+  gap: 12px;
+}
+.force-touch .touch-actions button {
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #141939a4;
+  border: 1px solid #fff8;
+  font-size: 10px;
+  font-weight: 640;
+}
+.force-touch .touch-actions button:active {
+  background: var(--blue);
+}
+
+.force-touch .game-hint {
+  display: none;
+}
+.player-screen .game-pad,
+.player-screen .touch-actions {
+  scale: var(--control-size, 1);
+  transform-origin: bottom left;
+}
+.player-screen .touch-actions {
+  transform-origin: bottom right;
+}
+.flip-pad .game-pad {
+  left: auto;
+  right: 22px;
+  transform-origin: bottom right;
+}
+.flip-pad .touch-actions {
+  right: auto;
+  left: 22px;
+  transform-origin: bottom left;
+}
+@media (max-width: 430px) {
+  .player-screen .game-pad,
+  .player-screen .touch-actions {
+    scale: min(var(--control-size, 1), 1.14);
+  }
+}
+@media (max-width: 347px) {
+  .player-screen .game-pad,
+  .player-screen .touch-actions {
+    scale: min(var(--control-size, 1), 0.92);
+  }
+}
+
+/* Touch input stays available after switching from portrait to landscape,
+   regardless of how that window reports hover capability. */
+@media (max-height: 520px) and (any-pointer: coarse) {
+  .game-pad {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    border: 2px solid #fff8;
+    border-radius: 50%;
+    background: #161b3d66;
+    position: absolute;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: max(20px, env(safe-area-inset-left));
+  }
+  .touch-actions {
+    display: flex;
+    position: absolute;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .touch-actions button {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* A short drop keeps the scene; this unobtrusive banner replaces the old
+   blocking error screen that threw the whole run away. */
+.connection-note {
+  position: absolute;
+  top: calc(58px + var(--edge));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #1a1f36ee;
+  border: 1px solid #ffffff30;
+  color: #f2f5ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px #0006;
+}
+@media (max-width: 950px) {
+  .connection-note {
+    top: calc(104px + var(--edge));
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+  }
+}
